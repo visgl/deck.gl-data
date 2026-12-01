@@ -1,0 +1,21 @@
+{
+  "bounds": [
+    -96.74505964380809,
+    43.50752851329335,
+    -96.71740405411569,
+    43.534178277781336
+  ],
+  "width": 776,
+  "height": 1024,
+  "encoding": "terrarium",
+  "elevationUnit": "metre",
+  "verticalDatum": "NAVD88",
+  "horizontalDatumShift": "NAD83 to WGS84, inverse of Esri 108190 (as the city map service)",
+  "minElevation": 423.6614685058594,
+  "maxElevation": 461.4111633300781,
+  "bufferMeters": 200,
+  "maxSize": 1024,
+  "quantizationMeters": 0.03125,
+  "missingPixelsFilledWithMinimum": 0,
+  "source": "USGS 3DEP 1 m DEM (SD_EasternSD_2020_B20, IA_WesternIA_2020_D21), public domain"
+}
