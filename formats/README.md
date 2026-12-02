@@ -18,6 +18,10 @@
 | `gltf/KHR_texture_basisu` KTX2 Flight Helmet, Sponza by Don McCurdy                                                    |                                                                                       | https://github.com/KhronosGroup/glTF/issues/1750                                           |                                                    |
 | **Potree**                                                                                                             |                                                                                       |                                                                                            |                                                    |
 | `1.8/3dm_32_291_5744_1_nw-converted`                                                                                   | [Datenlizenz Deutschland - Zero - Version 2.0](https://www.govdata.de/dl-de/zero-2-0) | [opengeodata.nrw](https://www.opengeodata.nrw.de/produkte/geobasis/hm/3dm_l_las/3dm_l_las) | Converted from a LAZ file                          |
+| **gtfs** | | | |
+| `gtfs/helsinki/hsl-sample-gtfs.zip`, `gtfs/helsinki/hsl-simulated-vehicle-positions.pb` | [CC BY 4.0][ccby40] | [HSL open data](https://www.hsl.fi/en/opendata) | Subset of routes, added route colours, simulated vehicles. See `gtfs/helsinki/README.md` |
+| **swmm** | | | |
+| `swmm/sioux-falls/*` | [CC BY 4.0][ccby40] (city data); USGS 3DEP, NOAA Atlas 14, NLCD: public domain | [City of Sioux Falls](https://gis.siouxfalls.gov/arcgis/rest/services/Data/Storm/MapServer) | Illustrative EPA SWMM model. See `swmm/sioux-falls/README.md` |
 
 [PMTiles]: https://github.com/protomaps/PMTiles/blob/main/LICENSE
 [geoparquet]: ./geoparquet/nz-building-outlines.geoparquet
