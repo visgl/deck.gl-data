@@ -79,24 +79,18 @@ WITH neighbors AS (
 SELECT deck, ship, date, lon, lat FROM neighbors
 WHERE NOT coalesce(speed_before > 6 AND speed_after > 6, false);
 
--- The heading leads to the next position that is left
+-- A new voyage starts when a ship has no position for more than 20 days
 CREATE TABLE ship_logs AS
-WITH moves AS (
-  SELECT *,
-    move_east(lon, lat, lead(lon) OVER days) AS east,
-    lead(lat) OVER days - lat AS north,
-    degrees_a_day(lon, lat, date, lead(lon) OVER days, lead(lat) OVER days, lead(date) OVER days) AS speed
+WITH gaps AS (
+  SELECT *, coalesce(date - lag(date) OVER days > 20, true) AS is_start
   FROM positions WINDOW days AS (PARTITION BY deck, ship ORDER BY date)
 )
 SELECT
-  year(date)::SMALLINT AS year,
+  (sum(is_start::INTEGER) OVER (ORDER BY deck, ship, date))::USMALLINT AS voyage,
+  date,
   lon::FLOAT AS longitude,
-  lat::FLOAT AS latitude,
-  (dense_rank() OVER (ORDER BY deck, ship))::USMALLINT AS ship,
-  CASE WHEN speed BETWEEN 0.1 AND 6 THEN round(degrees(atan2(east, north)) + 360)::INTEGER % 360
-    END::SMALLINT AS heading,
-  date
-FROM moves;
+  lat::FLOAT AS latitude
+FROM gaps;
 """
 
 
@@ -112,9 +106,9 @@ def main(folder, output):
               'lon': 'DOUBLE', 'lat': 'DOUBLE', 'deck': 'INTEGER', 'ship': 'VARCHAR'}})""")
     connection.execute(SQL)
     connection.execute(f"""
-        COPY (SELECT * EXCLUDE date FROM ship_logs ORDER BY year, ship, date)
-        TO '{output}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 200000)""")
-    print(connection.sql(f"SELECT count(*) AS positions, max(ship) AS ships, count(heading) AS headings FROM '{output}'"))
+        COPY (FROM ship_logs ORDER BY voyage, date)
+        TO '{output}' (FORMAT parquet, COMPRESSION zstd, PARQUET_VERSION v2, ROW_GROUP_SIZE 200000)""")
+    print(connection.sql(f"SELECT count(*) AS positions, max(voyage) AS voyages FROM '{output}'"))
 
 
 if __name__ == "__main__":

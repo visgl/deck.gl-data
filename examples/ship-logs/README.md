@@ -4,16 +4,17 @@ Used by deck.gl's ship logs example.
 
 `ship-logs.parquet` has 1,515,224 ship positions from 1750 to 1859, at most one for each ship and day. Its columns are:
 
-- `year`
+- `voyage`: a number for each voyage. A new one starts when a ship has no position for more than 20 days. This is a rule of thumb: a short stop does not end a voyage, and a long gap in a log does
+- `date`
 - `longitude` and `latitude`, in degrees
-- `ship`: a number for each ship name in each source collection. Two ships with the same name in one collection share a number
-- `heading`: the direction to the ship's next position, in degrees clockwise from north. It is empty when the next position is more than 3 days later, less than 0.1 degrees a day away, or more than 6 degrees a day away
+
+Ships are told apart by their name and source collection, so two ships with the same name in one collection can share a voyage.
 
 ## Source
 
 International Comprehensive Ocean-Atmosphere Data Set (ICOADS) Release 3.0, Individual Observations, NSF National Center for Atmospheric Research, https://doi.org/10.5065/D6ZS2TR3. License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This file keeps that license and is not covered by this repository's MIT license.
 
-Changes from the source: the file keeps only the position and date of named ships, uses the report closest to noon UTC on each day, leaves out positions more than 6 degrees a day from both neighbors, and adds `heading`. `build-ship-logs.py` makes the file from the ICOADS archives.
+Changes from the source: the file keeps only the position and date of named ships, uses the report closest to noon UTC on each day, leaves out positions more than 6 degrees a day from both neighbors, and adds `voyage`. `build-ship-logs.py` makes the file from the ICOADS archives.
 
 ## Limits
 
