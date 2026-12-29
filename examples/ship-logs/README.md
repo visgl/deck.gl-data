@@ -2,7 +2,7 @@
 
 Used by deck.gl's ship logs example.
 
-`ship-logs.parquet` has 1,515,222 ship positions from 1750 to 1859, at most one for each ship and day. Its columns are:
+`ship-logs.parquet` has 1,515,224 ship positions from 1750 to 1859, at most one for each ship and day. Its columns are:
 
 - `year`
 - `longitude` and `latitude`, in degrees

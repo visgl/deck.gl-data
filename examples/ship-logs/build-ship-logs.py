@@ -50,6 +50,15 @@ def read_reports(folder):
 
 
 SQL = """
+-- Distance east from one position to another, in degrees of latitude
+CREATE MACRO move_east(lon, lat, next_lon) AS
+  (((next_lon - lon + 540) % 360) - 180) * cos(radians(lat));
+
+-- Speed between two positions, or null if they are more than 3 days apart
+CREATE MACRO degrees_a_day(lon, lat, day, next_lon, next_lat, next_day) AS
+  CASE WHEN next_day - day <= 3
+    THEN sqrt(move_east(lon, lat, next_lon) ** 2 + (next_lat - lat) ** 2) / (next_day - day) END;
+
 -- One position for each ship and day: the one closest to noon UTC
 CREATE TABLE daily AS
 SELECT deck, ship, date, position.lon AS lon, position.lat AS lat
@@ -59,45 +68,46 @@ FROM (
   FROM reports WHERE abs(lat) <= 85 GROUP BY ALL
 ) WHERE date IS NOT NULL;
 
--- Moves to the next position and from the previous one, in degrees of latitude
-CREATE TABLE moves AS
-SELECT *,
-  (((lead(lon) OVER ship_days - lon + 540) % 360) - 180) * cos(radians(lat)) AS next_x,
-  lead(lat) OVER ship_days - lat AS next_y,
-  date_diff('day', date, lead(date) OVER ship_days) AS next_days,
-  (((lon - lag(lon) OVER ship_days + 540) % 360) - 180) * cos(radians(lat)) AS last_x,
-  lat - lag(lat) OVER ship_days AS last_y,
-  date_diff('day', lag(date) OVER ship_days, date) AS last_days
-FROM daily WINDOW ship_days AS (PARTITION BY deck, ship ORDER BY date);
-
-CREATE TABLE ship_logs AS
-WITH speeds AS (
+-- Leave out positions more than 6 degrees a day from both neighbors: these are errors in the logs
+CREATE TABLE positions AS
+WITH neighbors AS (
   SELECT *,
-    CASE WHEN next_days <= 3 THEN sqrt(next_x ** 2 + next_y ** 2) / next_days END AS next_speed,
-    CASE WHEN last_days <= 3 THEN sqrt(last_x ** 2 + last_y ** 2) / last_days END AS last_speed
-  FROM moves
+    degrees_a_day(lag(lon) OVER days, lag(lat) OVER days, lag(date) OVER days, lon, lat, date) AS speed_before,
+    degrees_a_day(lon, lat, date, lead(lon) OVER days, lead(lat) OVER days, lead(date) OVER days) AS speed_after
+  FROM daily WINDOW days AS (PARTITION BY deck, ship ORDER BY date)
+)
+SELECT deck, ship, date, lon, lat FROM neighbors
+WHERE NOT coalesce(speed_before > 6 AND speed_after > 6, false);
+
+-- The heading leads to the next position that is left
+CREATE TABLE ship_logs AS
+WITH moves AS (
+  SELECT *,
+    move_east(lon, lat, lead(lon) OVER days) AS east,
+    lead(lat) OVER days - lat AS north,
+    degrees_a_day(lon, lat, date, lead(lon) OVER days, lead(lat) OVER days, lead(date) OVER days) AS speed
+  FROM positions WINDOW days AS (PARTITION BY deck, ship ORDER BY date)
 )
 SELECT
   year(date)::SMALLINT AS year,
   lon::FLOAT AS longitude,
   lat::FLOAT AS latitude,
   (dense_rank() OVER (ORDER BY deck, ship))::USMALLINT AS ship,
-  CASE WHEN next_speed BETWEEN 0.1 AND 6 THEN round(degrees(atan2(next_x, next_y)) + 360)::INTEGER % 360
+  CASE WHEN speed BETWEEN 0.1 AND 6 THEN round(degrees(atan2(east, north)) + 360)::INTEGER % 360
     END::SMALLINT AS heading,
   date
-FROM speeds
--- Leave out positions more than 6 degrees a day from both neighbors: these are errors in the logs
-WHERE NOT coalesce(next_speed > 6 AND last_speed > 6, false);
+FROM moves;
 """
 
 
 def main(folder, output):
     connection = duckdb.connect()
-    with tempfile.NamedTemporaryFile("w", suffix=".csv", newline="") as file:
-        csv.writer(file).writerows(read_reports(folder))
-        file.flush()
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "reports.csv"
+        with path.open("w", newline="", encoding="utf-8") as file:
+            csv.writer(file).writerows(read_reports(folder))
         connection.execute(f"""
-            CREATE TABLE reports AS FROM read_csv('{file.name}', header = false, columns = {{
+            CREATE TABLE reports AS FROM read_csv('{path.as_posix()}', header = false, columns = {{
               'year': 'INTEGER', 'month': 'INTEGER', 'day': 'INTEGER', 'hour': 'INTEGER',
               'lon': 'DOUBLE', 'lat': 'DOUBLE', 'deck': 'INTEGER', 'ship': 'VARCHAR'}})""")
     connection.execute(SQL)
