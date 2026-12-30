@@ -1,2 +1,2 @@
 numpy==2.0.2
-pyarrow==23.0.1
+pyarrow==26.0.1
